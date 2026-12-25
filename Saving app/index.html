@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flexible Goal Savings Grid</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#10b981" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Savings Grid" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.16);
+      --border: rgba(148, 163, 184, 0.18);
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+      padding-bottom: 64px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      font-size: 0.75rem;
+      background: var(--accent-soft);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    header p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .header-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, select, input {
+      font-family: inherit;
+      font-size: 0.9rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 8px 12px;
+    }
+    button { cursor: pointer; font-weight: 600; transition: transform 0.08s ease, background 0.15s ease; }
+    button:active { transform: scale(0.97); }
+    .btn-primary { background: var(--accent); color: #052e16; border-color: transparent; }
+    .btn-primary:hover { background: #34d399; }
+    .btn-ghost:hover { background: rgba(148, 163, 184, 0.12); }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+    .panel-title { font-size: 1rem; font-weight: 700; margin-bottom: 10px; }
+    .goal-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    .field label {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field input, .field select { width: 100%; }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+    .preset-pill {
+      font-size: 0.8rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+    }
+    .preset-pill:hover { border-color: var(--accent); color: var(--text); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .stat-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-value { font-size: 1.4rem; font-weight: 700; margin-top: 4px; }
+    .progress-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: var(--card-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #34d399);
+      transition: width 0.25s ease;
+    }
+
+    .picker-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .picker-row input { width: 180px; }
+    .picker-result {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--card-2);
+      border: 1px dashed rgba(148, 163, 184, 0.28);
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      display: none;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      background: var(--accent-soft);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filter-btn.active { background: var(--accent); color: #052e16; border-color: transparent; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+    .tile {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .tile:hover { border-color: var(--accent); }
+    .tile .day-num { font-size: 0.68rem; color: var(--muted); display: block; }
+    .tile .amt { font-size: 0.95rem; font-weight: 700; display: block; margin-top: 2px; }
+    .tile.paid { background: var(--accent-soft); border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+    .tile.paid .amt { text-decoration: line-through; opacity: 0.85; }
+    .tile.highlighted { border-color: var(--warn); box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35); }
+    .log-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 0.86rem; }
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-2);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>
+          <span id="goalHeading">Flexible Savings Grid</span>
+          <span class="badge" id="goalMetaBadge">₹1,33,590 • 365 days (365 tiles)</span>
+        </h1>
+        <p id="goalSubtext">Pay any tile on any day—knock out big tiles when cash comes in and small tiles on tight days.</p>
+      </div>
+      <div class="header-controls">
+        <button class="btn-ghost" id="surpriseBtn">Surprise Me</button>
+        <button class="btn-ghost" id="exportBtn">Export CSV</button>
+        <button class="btn-danger" id="resetBtn">Clear Paid</button>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="panel-title">Customize Your Goal & Timeframe</div>
+      <div class="goal-form">
+        <div class="field">
+          <label for="goalNameInput">Goal Name</label>
+          <input type="text" id="goalNameInput" placeholder="e.g. Smartphone or Car Fund" />
+        </div>
+        <div class="field">
+          <label for="targetAmountInput">Goal Amount (₹)</label>
+          <input type="number" id="targetAmountInput" min="10" step="10" placeholder="e.g. 20000" />
+        </div>
+        <div class="field">
+          <label for="durationValueInput">Duration</label>
+          <input type="number" id="durationValueInput" min="1" max="3650" step="1" placeholder="e.g. 2" />
+        </div>
+        <div class="field">
+          <label for="durationUnitSelect">Time Unit</label>
+          <select id="durationUnitSelect">
+            <option value="months">Months (~30 days/mo)</option>
+            <option value="days">Days / Tiles</option>
+            <option value="years">Years (365 days/yr)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="stepSelect">Tile Rounding</label>
+          <select id="stepSelect">
+            <option value="auto">Auto Friendly Step</option>
+            <option value="1">₹1</option>
+            <option value="2">₹2</option>
+            <option value="5">₹5</option>
+            <option value="10">₹10</option>
+            <option value="50">₹50</option>
+            <option value="100">₹100</option>
+          </select>
+        </div>
+        <div class="field">
+          <button class="btn-primary" id="applyGoalBtn" style="width:100%;">Apply New Goal</button>
+        </div>
+      </div>
+
+      <div class="preset-row">
+        <span class="muted" style="font-size:0.8rem;">Quick Presets:</span>
+        <button class="preset-pill" data-preset="classic">₹1,33,590 in 365 Days (₹2–₹730)</button>
+        <button class="preset-pill" data-preset="phone">₹20,000 Smartphone in 2 Months</button>
+        <button class="preset-pill" data-preset="car">₹3,00,000 Car Fund in 2 Years</button>
+      </div>
+    </section>
+
+    <section class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Total Saved</div>
+        <div class="stat-value" id="savedTotal" style="color:#34d399;">₹0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Remaining Target</div>
+        <div class="stat-value" id="remainingTotal">₹1,33,590</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Tiles Completed</div>
+        <div class="stat-value" id="tilesCount">0 / 365</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Smallest / Largest Unpaid</div>
+        <div class="stat-value" id="minMaxUnpaid" style="font-size:1.1rem;">₹2 / ₹730</div>
+      </div>
+    </section>
+
+    <section class="progress-wrap">
+      <div style="display:flex;justify-content:space-between;font-size:0.88rem;">
+        <span>Overall Goal Progress</span>
+        <strong id="progressPct">0.0%</strong>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressBar"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">"I Have ₹X Today" Smart Picker</div>
+      <div class="picker-row">
+        <input type="number" id="cashInput" min="1" step="1" placeholder="Enter cash you have" />
+        <button class="btn-primary" id="findMatchBtn">Find Matching Tiles</button>
+        <button class="btn-ghost" id="clearHighlightBtn">Clear Highlight</button>
+      </div>
+      <div class="picker-result" id="pickerResult"></div>
+    </section>
+
+    <section class="panel">
+      <div class="toolbar">
+        <div class="filter-group">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="pending">Pending</button>
+          <button class="filter-btn" data-filter="paid">Paid</button>
+          <button class="filter-btn" data-filter="lower">Lower Half</button>
+          <button class="filter-btn" data-filter="upper">Upper Half</button>
+        </div>
+        <select id="sortSelect" aria-label="Sort tiles">
+          <option value="day-asc">Tile 1 → Last</option>
+          <option value="amt-desc">Amount: High → Low</option>
+          <option value="amt-asc">Amount: Low → High</option>
+        </select>
+      </div>
+      <div class="grid" id="tilesGrid"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">Recent Payment Log</div>
+      <div class="log-list" id="logList">
+        <div class="muted">No tiles paid yet. Tap any tile above to record your first deposit!</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'flexible_goal_savings_grid_v2';
+
+    let state = {
+      goalName: 'Annual Savings Challenge',
+      targetAmount: 133590,
+      durationValue: 365,
+      durationUnit: 'days',
+      stepMode: '2',
+      tiles: [],
+      paid: {},
+      filter: 'all',
+      sort: 'day-asc',
+      highlighted: []
+    };
+
+    function computeTileCount(val, unit) {
+      const n = Math.max(1, Math.min(1000, Math.round(Number(val) || 1)));
+      if (unit === 'months') return Math.max(1, Math.min(1000, n * 30));
+      if (unit === 'years') return Math.max(1, Math.min(1000, n * 365));
+      return n;
+    }
+
+    function pickAutoStep(target, count) {
+      const avg = target / Math.max(1, count);
+      if (avg <= 15) return 2;
+      if (avg <= 60) return 5;
+      if (avg <= 150) return 10;
+      if (avg <= 600) return 50;
+      return 100;
+    }
+
+    function buildProgressiveTiles(targetAmount, tileCount, stepMode) {
+      const cleanTarget = Math.max(tileCount, Math.round(Number(targetAmount) || tileCount));
+      let step = stepMode === 'auto' ? pickAutoStep(cleanTarget, tileCount) : Math.max(1, Number(stepMode) || 1);
+
+      while (step > 1 && cleanTarget < tileCount * step) {
+        step = step >= 100 ? 50 : step >= 50 ? 10 : step >= 10 ? 5 : step >= 5 ? 2 : 1;
+      }
+
+      if (tileCount === 365 && cleanTarget === 133590 && step === 2) {
+        return Array.from({ length: 365 }, (_, idx) => ({ day: idx + 1, amount: (idx + 1) * 2 }));
+      }
+
+      const weightSum = (tileCount * (tileCount + 1)) / 2;
+      const raw = [];
+      let sumRounded = 0;
+
+      for (let i = 1; i <= tileCount; i++) {
+        const ideal = (cleanTarget * i) / weightSum;
+        const amt = Math.max(step, Math.round(ideal / step) * step);
+        raw.push({ day: i, amount: amt });
+        sumRounded += amt;
+      }
+
+      const diff = cleanTarget - sumRounded;
+      if (diff !== 0) {
+        const unit = step;
+        let stepsToAdjust = Math.round(diff / unit);
+
+        if (stepsToAdjust > 0) {
+          for (let i = tileCount - 1; i >= 0 && stepsToAdjust > 0; i--) {
+            raw[i].amount += unit;
+            stepsToAdjust--;
+          }
+        } else if (stepsToAdjust < 0) {
+          let needed = Math.abs(stepsToAdjust);
+          for (let i = tileCount - 1; i >= 0 && needed > 0; i--) {
+            while (raw[i].amount - unit >= step && needed > 0) {
+              raw[i].amount -= unit;
+              needed--;
+            }
+          }
+          const currentSum = raw.reduce((s, t) => s + t.amount, 0);
+          let leftover = currentSum - cleanTarget;
+          for (let i = tileCount - 1; i >= 0 && leftover > 0; i--) {
+            const canTrim = Math.min(leftover, raw[i].amount - 1);
+            if (canTrim > 0) {
+              raw[i].amount -= canTrim;
+              leftover -= canTrim;
+            }
+          }
+        }
+      }
+
+      return raw;
+    }
+
+    function applyNewGoal(name, target, durVal, durUnit, stepMode) {
+      const count = computeTileCount(durVal, durUnit);
+      const tiles = buildProgressiveTiles(target, count, stepMode);
+      const actualTarget = tiles.reduce((s, t) => s + t.amount, 0);
+
+      state.goalName = (name || '').trim() || 'Custom Savings Goal';
+      state.targetAmount = actualTarget;
+      state.durationValue = Math.max(1, Math.round(Number(durVal) || count));
+      state.durationUnit = durUnit;
+      state.stepMode = stepMode;
+      state.tiles = tiles;
+      state.paid = {};
+      state.highlighted = [];
+
+      syncInputs();
+      saveState();
+      renderAll();
+    }
+
+    function syncInputs() {
+      document.getElementById('goalNameInput').value = state.goalName;
+      document.getElementById('targetAmountInput').value = state.targetAmount;
+      document.getElementById('durationValueInput').value = state.durationValue;
+      document.getElementById('durationUnitSelect').value = state.durationUnit;
+      document.getElementById('stepSelect').value = state.stepMode;
+      document.getElementById('sortSelect').value = state.sort;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed, highlighted: [] };
+        }
+      } catch (e) {}
+      if (!Array.isArray(state.tiles) || state.tiles.length === 0) {
+        state.tiles = buildProgressiveTiles(
+          state.targetAmount,
+          computeTileCount(state.durationValue, state.durationUnit),
+          state.stepMode
+        );
+      }
+      syncInputs();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          goalName: state.goalName,
+          targetAmount: state.targetAmount,
+          durationValue: state.durationValue,
+          durationUnit: state.durationUnit,
+          stepMode: state.stepMode,
+          tiles: state.tiles,
+          paid: state.paid,
+          filter: state.filter,
+          sort: state.sort
+        }));
+      } catch (e) {}
+    }
+
+    function formatINR(num) {
+      return '₹' + Number(num || 0).toLocaleString('en-IN');
+    }
+
+    function getTilesWithStatus() {
+      return state.tiles.map(t => ({ ...t, isPaid: Boolean(state.paid[t.day]) }));
+    }
+
+    function renderHeaderAndStats() {
+      const tiles = getTilesWithStatus();
+      const target = tiles.reduce((s, t) => s + t.amount, 0);
+      const saved = tiles.filter(t => t.isPaid).reduce((s, t) => s + t.amount, 0);
+      const remaining = target - saved;
+      const paidCount = tiles.filter(t => t.isPaid).length;
+      const pct = target > 0 ? ((saved / target) * 100).toFixed(1) : '0.0';
+
+      const unpaid = tiles.filter(t => !t.isPaid);
+      const amountsUnpaid = unpaid.map(t => t.amount);
+      const minUnpaid = amountsUnpaid.length ? Math.min(...amountsUnpaid) : null;
+      const maxUnpaid = amountsUnpaid.length ? Math.max(...amountsUnpaid) : null;
+
+      const durLabel = `${state.durationValue} ${state.durationUnit}`;
+      document.getElementById('goalHeading').textContent = state.goalName;
+      document.getElementById('goalMetaBadge').textContent = `${formatINR(target)} • ${durLabel} (${tiles.length} tiles)`;
+      document.getElementById('goalSubtext').textContent =
+        `Target ${formatINR(target)} across ${tiles.length} progressive tiles—pay any tile on any day.`;
+
+      document.getElementById('savedTotal').textContent = formatINR(saved);
+      document.getElementById('remainingTotal').textContent = formatINR(remaining);
+      document.getElementById('tilesCount').textContent = `${paidCount} / ${tiles.length}`;
+      document.getElementById('minMaxUnpaid').textContent =
+        minUnpaid !== null ? `${formatINR(minUnpaid)} / ${formatINR(maxUnpaid)}` : 'Completed!';
+      document.getElementById('progressPct').textContent = `${pct}%`;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('tilesGrid');
+      let tiles = getTilesWithStatus();
+      const mid = tiles.length / 2;
+
+      if (state.filter === 'pending') tiles = tiles.filter(t => !t.isPaid);
+      if (state.filter === 'paid') tiles = tiles.filter(t => t.isPaid);
+      if (state.filter === 'lower') tiles = tiles.filter(t => t.day <= mid);
+      if (state.filter === 'upper') tiles = tiles.filter(t => t.day > mid);
+
+      if (state.sort === 'amt-desc') tiles.sort((a, b) => b.amount - a.amount);
+      else if (state.sort === 'amt-asc') tiles.sort((a, b) => a.amount - b.amount);
+      else tiles.sort((a, b) => a.day - b.day);
+
+      grid.innerHTML = '';
+      tiles.forEach(t => {
+        const el = document.createElement('div');
+        el.className = 'tile' + (t.isPaid ? ' paid' : '') + (state.highlighted.includes(t.day) ? ' highlighted' : '');
+        el.innerHTML = `<span class="day-num">Tile ${t.day}</span><span class="amt">${formatINR(t.amount)}</span>`;
+        el.title = t.isPaid ? `Paid ${formatINR(t.amount)} — tap to undo` : `Tap to mark ${formatINR(t.amount)} paid`;
+        el.addEventListener('click', () => toggleTile(t.day, t.amount));
+        grid.appendChild(el);
+      });
+    }
+
+    function renderLog() {
+      const logList = document.getElementById('logList');
+      const validDays = new Set(state.tiles.map(t => t.day));
+      const entries = Object.entries(state.paid)
+        .map(([day, info]) => ({ day: Number(day), ...info }))
+        .filter(item => validDays.has(item.day))
+        .sort((a, b) => (b.paidAt || '').localeCompare(a.paidAt || ''));
+
+      if (!entries.length) {
+        logList.innerHTML = '<div class="muted">No tiles paid yet. Tap any tile above to record your first deposit!</div>';
+        return;
+      }
+
+      logList.innerHTML = entries.slice(0, 30).map(item => {
+        const dateLabel = item.paidAt
+          ? new Date(item.paidAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+          : 'Recorded';
+        return `<div class="log-item">
+          <span><strong>${formatINR(item.amount)}</strong> <span class="muted">(Tile ${item.day})</span></span>
+          <span class="muted">${dateLabel}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function toggleTile(day, amount) {
+      if (state.paid[day]) delete state.paid[day];
+      else state.paid[day] = { amount, paidAt: new Date().toISOString() };
+      state.highlighted = state.highlighted.filter(d => d !== day);
+      saveState();
+      renderAll();
+    }
+
+    function findMatch() {
+      const val = Number(document.getElementById('cashInput').value);
+      const resBox = document.getElementById('pickerResult');
+      if (!val || val < 1) {
+        resBox.style.display = 'block';
+        resBox.innerHTML = 'Enter an amount of at least <strong>₹1</strong>.';
+        return;
+      }
+
+      const unpaid = getTilesWithStatus().filter(t => !t.isPaid);
+      if (!unpaid.length) {
+        resBox.style.display = 'block';
+        resBox.innerHTML = 'All tiles for this goal are already paid!';
+        return;
+      }
+
+      const exact = unpaid.find(t => t.amount === val);
+      if (exact) {
+        state.highlighted = [exact.day];
+        renderGrid();
+        resBox.style.display = 'block';
+        resBox.innerHTML = `Exact match found: <strong>Tile ${exact.day} (${formatINR(exact.amount)})</strong>.
+          <div class="chips"><span class="chip">Tile ${exact.day}: ${formatINR(exact.amount)}</span></div>
+          <div style="margin-top:8px;"><button class="btn-primary" id="payMatchedBtn">Mark Matched Tile Paid</button></div>`;
+        document.getElementById('payMatchedBtn').onclick = () => {
+          toggleTile(exact.day, exact.amount);
+          resBox.style.display = 'none';
+        };
+        return;
+      }
+
+      const sortedDesc = [...unpaid].sort((a, b) => b.amount - a.amount);
+      let rem = val;
+      const chosen = [];
+      for (const t of sortedDesc) {
+        if (t.amount <= rem) {
+          chosen.push(t);
+          rem -= t.amount;
+        }
+      }
+
+      if (chosen.length > 0) {
+        state.highlighted = chosen.map(c => c.day);
+        renderGrid();
+        const sumChosen = chosen.reduce((s, c) => s + c.amount, 0);
+        resBox.style.display = 'block';
+        resBox.innerHTML = `Suggested tiles totaling <strong>${formatINR(sumChosen)}</strong> (${formatINR(rem)} spare change left from ${formatINR(val)}):
+          <div class="chips">${chosen.map(c => `<span class="chip">Tile ${c.day}: ${formatINR(c.amount)}</span>`).join('')}</div>
+          <div style="margin-top:8px;"><button class="btn-primary" id="payMatchedBtn">Pay All ${chosen.length} Suggested Tiles</button></div>`;
+        document.getElementById('payMatchedBtn').onclick = () => {
+          chosen.forEach(c => {
+            if (!state.paid[c.day]) state.paid[c.day] = { amount: c.amount, paidAt: new Date().toISOString() };
+          });
+          state.highlighted = [];
+          saveState();
+          renderAll();
+          resBox.style.display = 'none';
+        };
+      } else {
+        state.highlighted = [];
+        renderGrid();
+        const smallest = Math.min(...unpaid.map(u => u.amount));
+        resBox.style.display = 'block';
+        resBox.innerHTML = `No unpaid tile is ≤ ${formatINR(val)}. Smallest unpaid tile is <strong>${formatINR(smallest)}</strong>.`;
+      }
+    }
+
+    function exportCSV() {
+      const rows = [['Goal', 'Tile', 'Amount_INR', 'Status', 'Paid_At']];
+      getTilesWithStatus().forEach(t => {
+        const info = state.paid[t.day];
+        rows.push([
+          `"${state.goalName.replace(/"/g, '""')}"`,
+          t.day,
+          t.amount,
+          t.isPaid ? 'Paid' : 'Pending',
+          info && info.paidAt ? info.paidAt : ''
+        ]);
+      });
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${state.goalName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'savings-goal'}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderAll() {
+      renderHeaderAndStats();
+      renderGrid();
+      renderLog();
+    }
+
+    document.getElementById('applyGoalBtn').addEventListener('click', () => {
+      const name = document.getElementById('goalNameInput').value;
+      const target = Number(document.getElementById('targetAmountInput').value);
+      const durVal = Number(document.getElementById('durationValueInput').value);
+      const durUnit = document.getElementById('durationUnitSelect').value;
+      const stepMode = document.getElementById('stepSelect').value;
+      applyNewGoal(name, target, durVal, durUnit, stepMode);
+    });
+
+    document.querySelectorAll('.preset-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.preset;
+        if (p === 'classic') {
+          applyNewGoal('Annual Savings Challenge', 133590, 365, 'days', '2');
+        } else if (p === 'phone') {
+          applyNewGoal('Smartphone Fund', 20000, 2, 'months', 'auto');
+        } else if (p === 'car') {
+          applyNewGoal('Car Fund', 300000, 2, 'years', 'auto');
+        }
+      });
+    });
+
+    document.getElementById('sortSelect').addEventListener('change', (e) => {
+      state.sort = e.target.value;
+      saveState();
+      renderGrid();
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.filter = btn.dataset.filter;
+        saveState();
+        renderGrid();
+      });
+    });
+
+    document.getElementById('findMatchBtn').addEventListener('click', findMatch);
+    document.getElementById('cashInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') findMatch();
+    });
+
+    document.getElementById('clearHighlightBtn').addEventListener('click', () => {
+      state.highlighted = [];
+      document.getElementById('pickerResult').style.display = 'none';
+      renderGrid();
+    });
+
+    document.getElementById('surpriseBtn').addEventListener('click', () => {
+      const unpaid = getTilesWithStatus().filter(t => !t.isPaid);
+      if (!unpaid.length) return;
+      const pick = unpaid[Math.floor(Math.random() * unpaid.length)];
+      toggleTile(pick.day, pick.amount);
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', exportCSV);
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (confirm('Clear all paid tiles and payment history for this goal?')) {
+        state.paid = {};
+        state.highlighted = [];
+        saveState();
+        renderAll();
+      }
+    });
+
+    loadState();
+    renderAll();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
